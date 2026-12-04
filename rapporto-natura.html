@@ -261,7 +261,7 @@ function vaiA(iso) {
 }
 
 function notificaAltezza() {
-  if (window.parent !== window) window.parent.postMessage({ mappineGrafico: "rapporto-natura", altezza: document.documentElement.scrollHeight }, "*");
+  if (window.parent !== window) window.parent.postMessage({ mappineGrafico: "rapporto-natura", altezza: Math.ceil(document.querySelector(".wrap").getBoundingClientRect().height) }, "*");
 }
 
 sel.addEventListener("change", () => vaiA(sel.value));
