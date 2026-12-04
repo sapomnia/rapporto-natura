@@ -135,8 +135,11 @@ function petalo(L) {
   return `M0,0 C${w},${-0.3 * L} ${w},${-0.75 * L} 0,${-L} C${-w},${-0.75 * L} ${-w},${-0.3 * L} 0,0Z`;
 }
 
+let larghezza = 0;
 function disegna() {
   const W = chart.clientWidth;
+  if (!W) return;              // iframe non ancora dimensionato: si aspetta
+  larghezza = W;
   const stretto = W < 480;
   const labelW = stretto ? 80 : 150;
   const maxCh = stretto ? 11 : 21;
@@ -260,13 +263,27 @@ function vaiA(iso) {
   anim = requestAnimationFrame(passo);
 }
 
+let ultimaAltezza = 0;
 function notificaAltezza() {
-  if (window.parent !== window) window.parent.postMessage({ mappineGrafico: "rapporto-natura", altezza: Math.ceil(document.querySelector(".wrap").getBoundingClientRect().height) }, "*");
+  if (!larghezza) return;
+  const h = Math.ceil(document.querySelector(".wrap").getBoundingClientRect().height);
+  if (h === ultimaAltezza) return;
+  ultimaAltezza = h;
+  if (window.parent !== window) window.parent.postMessage({ mappineGrafico: "rapporto-natura", altezza: h }, "*");
 }
 
 sel.addEventListener("change", () => vaiA(sel.value));
+// ridisegna quando cambia la larghezza, comunica l'altezza quando cambia l'altezza
 let rt;
-window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(disegna, 120); });
+new ResizeObserver(() => {
+  if (chart.clientWidth === larghezza) return;
+  clearTimeout(rt); rt = setTimeout(disegna, larghezza ? 120 : 0);
+}).observe(chart);
+new ResizeObserver(notificaAltezza).observe(document.querySelector(".wrap"));
+window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(controlla, 120); });
+// rete di sicurezza: un iframe può nascere largo 0 e ricevere la larghezza dopo
+function controlla() { if (chart.clientWidth && chart.clientWidth !== larghezza) disegna(); notificaAltezza(); }
+for (let i = 1; i <= 12; i++) setTimeout(controlla, i * 250);
 sintesi(perIso.ITA);
 disegna();
 </script>

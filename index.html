@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Il rapporto con la natura, paese per paese</title>
+<style>
+  :root {
+    --cream: #F9F9F2; --sand: #EDE8E0; --terracotta: #C4553A; --rust: #A03D25;
+    --c0: #7A8686; --c1: #BA5D3C; --c2: #CBA766; --charcoal: #2C2420; --mid: #5A4A42; --muted: #8C7B72;
+    --border: #D8CEBF; --grid: #E4DCD1;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--cream); color: var(--charcoal); }
+  body { font-family: Georgia, "Times New Roman", serif; font-size: 15px; line-height: 1.45; }
+  svg text, select, option, .tip { font-family: Georgia, "Times New Roman", serif; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 20px 16px 16px; }
+  h1 { font-weight: 700; font-size: 14px; line-height: 1.3; margin: 0 0 8px; }
+  .sub { color: var(--mid); font-size: 12px; margin: 0 0 16px; max-width: 64ch; }
+
+  .controls { display: flex; justify-content: center; margin-bottom: 10px; }
+  select {
+    font: inherit; font-size: 14px; font-weight: 600; color: var(--charcoal); background: #fff; border: 1px solid var(--border);
+    border-radius: 6px; padding: 7px 34px 7px 10px; min-width: 230px; max-width: 100%; cursor: pointer; appearance: none;
+    background-image: linear-gradient(45deg, transparent 50%, var(--mid) 50%), linear-gradient(135deg, var(--mid) 50%, transparent 50%);
+    background-position: calc(100% - 17px) 55%, calc(100% - 12px) 55%; background-size: 5px 5px; background-repeat: no-repeat;
+  }
+  select:focus-visible { outline: 2px solid var(--terracotta); outline-offset: 2px; }
+
+  .legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; font-size: 13px; color: var(--mid); margin: 8px 0 0; }
+  .legend span { display: inline-flex; align-items: center; gap: 7px; }
+  .sw { width: 12px; height: 12px; border-radius: 50% 0; display: inline-block; transform: rotate(-45deg); }
+  .sw.d0 { background: var(--c0); } .sw.d1 { background: var(--c1); } .sw.d2 { background: var(--c2); }
+  .key { width: 22px; height: 0; border-top: 2px dashed var(--charcoal); display: inline-block; }
+
+  .chart { position: relative; margin-top: 6px; }
+  svg { display: block; width: 100%; overflow: visible; }
+  .ring { fill: none; stroke: var(--grid); stroke-width: 1; }
+  .ring.max { stroke: var(--border); }
+  .ring-lbl { font-size: 11px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+  .petal { stroke: var(--cream); stroke-width: 1.5; fill-opacity: .9; cursor: pointer; transition: fill-opacity .15s; }
+  .petal.d0 { fill: var(--c0); } .petal.d1 { fill: var(--c1); } .petal.d2 { fill: var(--c2); }
+  .petals.hover .petal { fill-opacity: .35; }
+  .petals.hover .petal.on { fill-opacity: 1; }
+  .avg { fill: none; stroke: var(--charcoal); stroke-width: 1.4; stroke-dasharray: 4 3; pointer-events: none; }
+  .core { fill: var(--cream); stroke: var(--border); stroke-width: 1; }
+  .core-val { font-weight: 700; fill: var(--charcoal); font-variant-numeric: tabular-nums; }
+  .lbl-name { font-size: 13px; fill: var(--mid); }
+  .lbl-val { font-size: 15px; font-weight: 700; fill: var(--charcoal); font-variant-numeric: tabular-nums; }
+  .lbl { cursor: pointer; }
+
+  .tip {
+    position: absolute; pointer-events: none; background: #fff; border: 1px solid var(--border); border-radius: 8px;
+    box-shadow: 0 4px 14px rgba(44,36,32,.12); padding: 9px 11px; font-size: 13px; min-width: 190px; opacity: 0;
+    transition: opacity .12s;
+  }
+  .tip .dim { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; font-weight: 700; margin-bottom: 2px; }
+  .tip .n { font-weight: 700; margin-bottom: 5px; }
+  .tip .r { display: flex; justify-content: space-between; gap: 14px; }
+  .tip .r .v { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .tip .r.m { color: var(--mid); }
+  .tip .r.m .v { font-weight: 400; }
+
+  footer { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); }
+  footer p { margin: 0 0 4px; }
+  footer a { color: #BA5D3C; font-weight: 700; text-decoration: none; }
+  footer a:hover, footer a:focus-visible { text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Il rapporto con la natura, paese per paese</h1>
+  <p class="sub">Il Nature Relationship Index misura quanto la natura è accessibile, rispettata e tutelata in 152 paesi. Ogni petalo è uno dei sei indicatori che lo compongono, su una scala da 0 a 100: più è lungo, migliore è il risultato.</p>
+  <div class="controls">
+    <select id="sel-paese" aria-label="Scegli il paese"></select>
+  </div>
+  <div class="chart" id="chart">
+    <svg id="svg" role="img" aria-describedby="svg-desc"></svg>
+    <p id="svg-desc" hidden></p>
+    <div class="tip" id="tip" aria-hidden="true"></div>
+  </div>
+  <div class="legend" aria-hidden="true">
+    <span><i class="sw d0"></i>Natura accessibile</span>
+    <span><i class="sw d1"></i>Natura rispettata</span>
+    <span><i class="sw d2"></i>Natura tutelata</span>
+    <span><i class="key"></i>Media dei 152 paesi</span>
+  </div>
+  <footer>
+    <p>Fonte: elaborazione <a href="https://www.mappine.it" target="_blank" rel="noopener">mappine</a> su dati Nature Relationship Index (versione 0.98).</p>
+    <p>Al centro il valore complessivo dell'indice. I valori originali, da 0 a 1, sono stati moltiplicati per 100. La media è quella semplice dei 152 paesi, senza ponderare per la popolazione.</p>
+  </footer>
+</div>
+<script>
+const DATI = {"indicatori":[{"nome":"Paesaggi condivisi","dim":0},{"nome":"Spazi verdi urbani accessibili","dim":0},{"nome":"Economia amica del clima","dim":1},{"nome":"Consumi amici della biodiversità","dim":1},{"nome":"Habitat tutelati","dim":2},{"nome":"Aria e acqua pulite","dim":2}],"media":[58.15,45.62,79.67,68.37,50.3,65.55],"paesi":[{"iso":"AFG","nome":"Afghanistan","nri":69.83,"v":[70.31,60.75,98.99,94.59,46.41,60.94],"pos":18},{"iso":"ALB","nome":"Albania","nri":62.35,"v":[58.63,42.5,92.15,82.44,49.43,60.42],"pos":60},{"iso":"DZA","nome":"Algeria","nri":64.53,"v":[64.24,56.5,82.84,74.94,43.49,69.33],"pos":45},{"iso":"AGO","nome":"Angola","nri":59.14,"v":[73.44,19.2,97.64,70.17,31.34,75.1],"pos":79},{"iso":"SAU","nome":"Arabia Saudita","nri":52.04,"v":[85.55,23.6,18.03,75.76,34.25,75.89],"pos":120},{"iso":"ARG","nome":"Argentina","nri":59.07,"v":[30.85,72.85,83.75,58.44,31.89,79.94],"pos":80},{"iso":"ARM","nome":"Armenia","nri":60.3,"v":[37.69,47.2,88.73,82.45,63.36,57.35],"pos":72},{"iso":"AUS","nome":"Australia","nri":45.8,"v":[39.4,82.7,41.78,0.0,57.76,92.94],"pos":140},{"iso":"AUT","nome":"Austria","nri":71.0,"v":[57.85,77.45,64.9,78.51,68.07,79.5],"pos":12},{"iso":"AZE","nome":"Azerbaigian","nri":52.39,"v":[29.75,34.2,84.01,85.88,57.39,48.49],"pos":118},{"iso":"BHS","nome":"Bahamas","nri":54.61,"v":[64.08,56.5,70.0,16.42,30.52,94.51],"pos":105},{"iso":"BGD","nome":"Bangladesh","nri":54.34,"v":[70.52,64.8,96.08,90.39,37.53,13.35],"pos":110},{"iso":"BEL","nome":"Belgio","nri":54.24,"v":[34.4,64.4,30.85,64.12,76.48,59.54],"pos":113},{"iso":"BLZ","nome":"Belize","nri":62.44,"v":[67.65,59.85,92.57,20.18,44.81,90.68],"pos":58},{"iso":"BEN","nome":"Benin","nri":78.56,"v":[55.22,65.6,97.56,90.16,99.99,71.04],"pos":2},{"iso":"BTN","nome":"Bhutan","nri":65.59,"v":[90.6,39.0,91.8,54.3,46.89,72.33],"pos":37},{"iso":"BOL","nome":"Bolivia","nri":60.05,"v":[58.24,74.1,91.64,27.33,32.48,77.53],"pos":74},{"iso":"BWA","nome":"Botswana","nri":67.64,"v":[78.8,70.4,76.77,48.19,51.2,81.62],"pos":27},{"iso":"BRA","nome":"Brasile","nri":58.46,"v":[52.12,62.7,90.86,23.7,46.15,75.32],"pos":85},{"iso":"BRN","nome":"Brunei","nri":46.04,"v":[82.87,21.7,0.0,62.2,41.66,78.35],"pos":137},{"iso":"BGR","nome":"Bulgaria","nri":72.96,"v":[44.14,75.8,77.23,87.51,99.3,57.96],"pos":7},{"iso":"BFA","nome":"Burkina Faso","nri":72.53,"v":[73.69,40.45,98.88,80.17,79.23,70.13],"pos":8},{"iso":"BDI","nome":"Burundi","nri":56.94,"v":[89.68,17.5,99.74,57.97,61.3,26.07],"pos":95},{"iso":"KHM","nome":"Cambogia","nri":61.36,"v":[67.54,20.55,91.09,79.49,52.61,70.37],"pos":67},{"iso":"CMR","nome":"Camerun","nri":56.61,"v":[63.58,11.1,98.54,80.96,34.54,73.74],"pos":98},{"iso":"CAN","nome":"Canada","nri":61.77,"v":[45.89,89.45,44.79,68.12,33.94,89.44],"pos":65},{"iso":"TCD","nome":"Ciad","nri":67.11,"v":[78.89,6.6,99.42,82.42,65.29,90.23],"pos":33},{"iso":"CHL","nome":"Cile","nri":63.99,"v":[44.09,90.25,81.58,46.21,33.12,88.97],"pos":50},{"iso":"CHN","nome":"Cina","nri":52.08,"v":[39.64,29.1,66.09,81.98,59.97,51.07],"pos":119},{"iso":"CYP","nome":"Cipro","nri":67.9,"v":[47.96,63.1,73.83,84.22,74.52,68.14],"pos":26},{"iso":"COL","nome":"Colombia","nri":68.94,"v":[59.03,87.0,91.99,38.13,61.62,76.35],"pos":22},{"iso":"COG","nome":"Congo","nri":58.3,"v":[60.87,13.4,94.43,59.03,59.54,79.58],"pos":86},{"iso":"KOR","nome":"Corea del Sud","nri":50.13,"v":[62.56,49.5,44.69,62.15,43.66,40.51],"pos":128},{"iso":"CRI","nome":"Costa Rica","nri":56.85,"v":[75.71,59.1,88.48,9.6,39.48,71.68],"pos":96},{"iso":"CIV","nome":"Costa d'Avorio","nri":65.33,"v":[71.63,21.6,97.65,66.67,74.18,71.4],"pos":39},{"iso":"HRV","nome":"Croazia","nri":68.79,"v":[61.79,56.6,75.61,89.18,81.85,51.64],"pos":23},{"iso":"CUB","nome":"Cuba","nri":61.39,"v":[73.78,53.7,91.39,43.85,55.81,51.56],"pos":66},{"iso":"DNK","nome":"Danimarca","nri":68.17,"v":[34.01,78.4,65.54,75.3,88.32,71.73],"pos":25},{"iso":"ECU","nome":"Ecuador","nri":48.55,"v":[51.34,54.3,89.28,0.0,26.91,70.15],"pos":132},{"iso":"EGY","nome":"Egitto","nri":49.84,"v":[6.98,42.6,90.82,94.91,38.48,69.07],"pos":129},{"iso":"SLV","nome":"El Salvador","nri":44.08,"v":[75.28,44.8,92.93,0.0,28.05,33.37],"pos":144},{"iso":"ARE","nome":"Emirati Arabi Uniti","nri":44.34,"v":[77.3,41.3,4.04,49.18,52.67,57.77],"pos":143},{"iso":"ERI","nome":"Eritrea","nri":51.81,"v":[79.39,34.4,99.16,75.35,0.0,56.02],"pos":122},{"iso":"EST","nome":"Estonia","nri":75.42,"v":[72.44,74.2,59.9,74.7,94.89,79.01],"pos":5},{"iso":"ETH","nome":"Etiopia","nri":54.58,"v":[64.29,40.15,99.28,70.93,16.9,56.29],"pos":106},{"iso":"PHL","nome":"Filippine","nri":54.32,"v":[43.64,31.2,92.72,73.45,42.55,60.56],"pos":112},{"iso":"FIN","nome":"Finlandia","nri":80.31,"v":[86.43,92.8,64.1,75.96,71.48,93.59],"pos":1},{"iso":"FRA","nome":"Francia","nri":63.97,"v":[44.79,70.4,74.54,46.2,81.12,69.43],"pos":51},{"iso":"GAB","nome":"Gabon","nri":61.9,"v":[71.82,8.8,91.14,74.79,57.67,84.14],"pos":63},{"iso":"GMB","nome":"Gambia","nri":56.24,"v":[48.15,29.8,98.82,84.73,39.55,59.93],"pos":99},{"iso":"GEO","nome":"Georgia","nri":71.25,"v":[67.67,73.7,83.54,83.96,53.45,68.78],"pos":9},{"iso":"DEU","nome":"Germania","nri":67.57,"v":[46.22,74.0,61.87,70.2,79.97,75.49],"pos":29},{"iso":"GHA","nome":"Ghana","nri":59.46,"v":[59.31,12.0,96.81,65.49,86.04,59.28],"pos":76},{"iso":"JAM","nome":"Giamaica","nri":45.9,"v":[76.64,23.9,88.19,38.49,20.07,40.69],"pos":139},{"iso":"JPN","nome":"Giappone","nri":64.7,"v":[43.08,71.15,62.41,76.09,61.61,75.32],"pos":44},{"iso":"DJI","nome":"Gibuti","nri":51.27,"v":[72.61,28.0,98.07,76.41,0.81,60.62],"pos":123},{"iso":"JOR","nome":"Giordania","nri":44.85,"v":[53.0,15.0,88.77,85.2,12.73,48.3],"pos":142},{"iso":"GRC","nome":"Grecia","nri":71.19,"v":[48.08,85.2,73.18,78.51,87.03,55.74],"pos":10},{"iso":"GTM","nome":"Guatemala","nri":52.74,"v":[75.9,41.5,94.41,18.55,33.86,54.63],"pos":117},{"iso":"GIN","nome":"Guinea","nri":64.87,"v":[81.67,2.9,98.2,80.21,71.31,73.4],"pos":43},{"iso":"GNQ","nome":"Guinea Equatoriale","nri":71.05,"v":[75.41,23.2,84.53,74.52,100.0,82.94],"pos":11},{"iso":"HTI","nome":"Haiti","nri":44.05,"v":[74.57,20.8,99.0,0.0,34.42,38.0],"pos":145},{"iso":"HND","nome":"Honduras","nri":67.58,"v":[82.87,46.1,95.37,44.61,77.13,59.63],"pos":28},{"iso":"IND","nome":"India","nri":47.12,"v":[34.89,29.55,91.58,90.4,50.03,21.33],"pos":136},{"iso":"IDN","nome":"Indonesia","nri":54.19,"v":[49.18,24.2,88.94,78.21,26.16,77.66],"pos":114},{"iso":"IRN","nome":"Iran","nri":55.42,"v":[50.47,54.8,65.41,76.17,41.23,50.14],"pos":102},{"iso":"IRQ","nome":"Iraq","nri":49.66,"v":[48.64,42.35,79.91,84.32,5.98,59.56],"pos":130},{"iso":"IRL","nome":"Irlanda","nri":68.29,"v":[15.2,84.2,67.49,83.67,83.29,86.31],"pos":24},{"iso":"ISL","nome":"Islanda","nri":69.61,"v":[76.5,94.0,62.43,75.88,19.6,94.8],"pos":19},{"iso":"ISR","nome":"Israele","nri":40.1,"v":[27.01,49.3,60.1,81.05,19.59,28.31],"pos":149},{"iso":"ITA","nome":"Italia","nri":65.77,"v":[41.17,80.0,70.09,75.38,76.65,52.45],"pos":35},{"iso":"KAZ","nome":"Kazakistan","nri":54.47,"v":[50.62,32.75,44.39,93.39,27.98,84.54],"pos":107},{"iso":"KEN","nome":"Kenya","nri":54.36,"v":[69.64,14.9,97.46,51.9,44.17,57.59],"pos":109},{"iso":"KGZ","nome":"Kirghizistan","nri":58.08,"v":[36.88,62.0,88.57,91.54,23.6,64.4],"pos":87},{"iso":"KWT","nome":"Kuwait","nri":43.16,"v":[61.02,49.4,0.0,64.17,57.59,33.18],"pos":147},{"iso":"LAO","nome":"Laos","nri":62.27,"v":[90.66,19.85,87.63,57.71,45.91,74.34],"pos":61},{"iso":"LVA","nome":"Lettonia","nri":77.22,"v":[70.62,64.6,70.63,88.38,97.31,73.99],"pos":3},{"iso":"LBN","nome":"Libano","nri":40.07,"v":[47.58,45.5,89.25,78.76,7.54,25.38],"pos":150},{"iso":"LBR","nome":"Liberia","nri":57.79,"v":[70.82,12.1,99.38,91.08,15.79,82.0],"pos":89},{"iso":"LBY","nome":"Libia","nri":52.9,"v":[63.14,22.8,65.61,91.03,0.0,87.95],"pos":116},{"iso":"LTU","nome":"Lituania","nri":69.99,"v":[55.32,52.5,69.93,89.67,91.53,67.85],"pos":17},{"iso":"LUX","nome":"Lussemburgo","nri":67.23,"v":[62.31,93.3,53.49,45.86,82.35,74.91],"pos":32},{"iso":"MKD","nome":"Macedonia del Nord","nri":58.52,"v":[48.46,43.0,84.49,80.38,50.69,55.61],"pos":84},{"iso":"MDG","nome":"Madagascar","nri":57.1,"v":[81.52,35.4,99.18,0.0,44.58,83.84],"pos":94},{"iso":"MWI","nome":"Malawi","nri":60.57,"v":[87.0,22.95,99.38,73.95,55.0,38.3],"pos":69},{"iso":"MYS","nome":"Malesia","nri":50.51,"v":[22.23,46.1,67.33,63.01,36.41,79.32],"pos":127},{"iso":"MLI","nome":"Mali","nri":64.42,"v":[64.6,20.8,98.84,71.74,61.58,85.2],"pos":47},{"iso":"MLT","nome":"Malta","nri":57.47,"v":[38.48,90.6,0.0,87.4,94.26,40.36],"pos":91},{"iso":"MAR","nome":"Marocco","nri":59.45,"v":[48.09,39.7,92.47,77.46,54.6,58.06],"pos":77},{"iso":"MRT","nome":"Mauritania","nri":61.78,"v":[77.37,22.4,95.87,89.77,11.46,90.38],"pos":64},{"iso":"MEX","nome":"Messico","nri":58.6,"v":[52.32,53.15,82.62,59.21,40.5,67.1],"pos":83},{"iso":"MDA","nome":"Moldavia","nri":61.23,"v":[32.89,47.4,93.07,87.99,78.37,47.97],"pos":68},{"iso":"MNG","nome":"Mongolia","nri":57.47,"v":[69.46,15.1,49.76,86.39,45.17,86.69],"pos":92},{"iso":"MOZ","nome":"Mozambico","nri":60.52,"v":[71.08,14.55,98.23,80.87,41.07,74.54],"pos":70},{"iso":"MMR","nome":"Myanmar","nri":55.97,"v":[61.65,24.1,97.66,77.19,23.2,70.38],"pos":100},{"iso":"NAM","nome":"Namibia","nri":69.14,"v":[75.64,25.7,86.73,63.16,82.01,92.07],"pos":21},{"iso":"NPL","nome":"Nepal","nri":50.65,"v":[66.72,23.9,93.71,44.89,51.67,31.09],"pos":126},{"iso":"NIC","nome":"Nicaragua","nri":67.5,"v":[78.33,47.65,95.82,45.31,66.09,72.31],"pos":30},{"iso":"NER","nome":"Niger","nri":62.85,"v":[41.43,32.0,99.52,92.9,56.64,83.92],"pos":57},{"iso":"NGA","nome":"Nigeria","nri":47.46,"v":[37.32,7.65,97.58,72.89,70.26,41.34],"pos":134},{"iso":"NOR","nome":"Norvegia","nri":64.49,"v":[77.8,57.0,71.74,36.03,54.92,92.81],"pos":46},{"iso":"NZL","nome":"Nuova Zelanda","nri":59.54,"v":[20.47,83.65,67.4,54.81,41.66,91.03],"pos":75},{"iso":"OMN","nome":"Oman","nri":54.34,"v":[75.46,15.7,32.65,73.99,52.42,79.6],"pos":111},{"iso":"NLD","nome":"Paesi Bassi","nri":64.19,"v":[31.84,86.95,65.82,41.63,78.63,87.13],"pos":48},{"iso":"PAK","nome":"Pakistan","nri":45.92,"v":[34.85,23.7,96.21,90.51,33.64,37.22],"pos":138},{"iso":"PSE","nome":"Palestina","nri":38.24,"v":[42.14,25.0,96.49,91.86,23.54,11.82],"pos":151},{"iso":"PAN","nome":"Panama","nri":59.21,"v":[67.92,29.3,82.38,44.05,53.66,81.45],"pos":78},{"iso":"PNG","nome":"Papua Nuova Guinea","nri":63.7,"v":[88.01,27.15,96.77,85.26,7.08,91.57],"pos":54},{"iso":"PRY","nome":"Paraguay","nri":53.21,"v":[44.63,33.75,92.12,51.92,35.62,71.12],"pos":115},{"iso":"PER","nome":"Perù","nri":63.31,"v":[66.27,61.4,90.63,62.33,22.7,81.24],"pos":55},{"iso":"POL","nome":"Polonia","nri":70.28,"v":[47.36,72.3,69.88,86.53,90.17,58.2],"pos":16},{"iso":"PRT","nome":"Portogallo","nri":70.89,"v":[65.76,72.4,81.13,63.75,72.56,69.79],"pos":13},{"iso":"GBR","nome":"Regno Unito","nri":69.31,"v":[33.23,87.1,71.07,75.8,86.84,63.87],"pos":20},{"iso":"CZE","nome":"Repubblica Ceca","nri":73.41,"v":[55.43,76.5,60.62,87.49,94.78,67.23],"pos":6},{"iso":"CAF","nome":"Repubblica Centrafricana","nri":70.78,"v":[75.31,24.7,99.7,94.62,65.37,80.61],"pos":14},{"iso":"COD","nome":"Repubblica Democratica del Congo","nri":64.02,"v":[77.03,11.05,99.78,90.62,54.41,70.78],"pos":49},{"iso":"DOM","nome":"Repubblica Dominicana","nri":49.49,"v":[63.76,24.0,85.58,1.86,78.54,47.79],"pos":131},{"iso":"ROU","nome":"Romania","nri":64.99,"v":[39.06,57.35,83.1,90.58,76.16,54.97],"pos":42},{"iso":"RWA","nome":"Ruanda","nri":45.11,"v":[83.82,16.9,99.0,53.93,30.13,17.55],"pos":141},{"iso":"RUS","nome":"Russia","nri":58.85,"v":[54.7,45.15,52.37,90.47,25.39,88.94],"pos":81},{"iso":"SEN","nome":"Senegal","nri":63.76,"v":[49.26,45.8,95.73,85.69,44.56,75.67],"pos":53},{"iso":"SRB","nome":"Serbia","nri":57.98,"v":[49.5,49.3,74.51,84.22,45.14,54.26],"pos":88},{"iso":"SLE","nome":"Sierra Leone","nri":65.07,"v":[75.78,14.0,99.33,79.24,65.32,72.13],"pos":41},{"iso":"SGP","nome":"Singapore","nri":33.44,"v":[22.23,70.3,0.0,35.1,21.14,70.92],"pos":152},{"iso":"SYR","nome":"Siria","nri":47.44,"v":[40.31,62.6,94.63,93.76,0.0,44.06],"pos":135},{"iso":"SVK","nome":"Slovacchia","nri":70.53,"v":[50.03,73.9,73.53,89.53,85.71,53.2],"pos":15},{"iso":"SVN","nome":"Slovenia","nri":67.46,"v":[77.98,55.2,61.87,84.22,71.67,54.54],"pos":31},{"iso":"SOM","nome":"Somalia","nri":54.76,"v":[58.98,30.0,99.72,81.03,0.0,81.68],"pos":104},{"iso":"ESP","nome":"Spagna","nri":65.34,"v":[45.61,91.6,77.47,59.78,59.67,58.84],"pos":38},{"iso":"LKA","nome":"Sri Lanka","nri":60.34,"v":[81.55,43.75,91.94,62.16,43.98,47.04],"pos":71},{"iso":"USA","nome":"Stati Uniti","nri":50.81,"v":[52.19,40.0,35.78,67.31,35.37,75.05],"pos":124},{"iso":"ZAF","nome":"Sudafrica","nri":47.69,"v":[64.43,29.5,72.46,51.04,20.45,54.36],"pos":133},{"iso":"SDN","nome":"Sudan","nri":58.8,"v":[55.36,36.6,98.58,86.87,17.81,77.55],"pos":82},{"iso":"SWE","nome":"Svezia","nri":76.84,"v":[72.85,86.0,75.65,75.74,57.91,93.04],"pos":4},{"iso":"CHE","nome":"Svizzera","nri":57.41,"v":[60.56,81.05,44.73,56.15,37.69,68.27],"pos":93},{"iso":"TJK","nome":"Tagikistan","nri":51.93,"v":[27.18,47.05,94.79,87.72,18.67,64.04],"pos":121},{"iso":"TZA","nome":"Tanzania","nri":62.21,"v":[77.11,15.7,98.43,62.03,59.69,69.67],"pos":62},{"iso":"THA","nome":"Thailandia","nri":55.21,"v":[55.49,23.15,82.57,64.07,67.28,49.45],"pos":103},{"iso":"TGO","nome":"Togo","nri":63.1,"v":[61.23,23.0,96.19,83.58,74.27,58.48],"pos":56},{"iso":"TUN","nome":"Tunisia","nri":56.69,"v":[55.66,27.6,89.6,89.77,40.23,57.36],"pos":97},{"iso":"TUR","nome":"Turchia","nri":54.45,"v":[39.72,70.65,77.95,82.91,17.69,55.05],"pos":108},{"iso":"TKM","nome":"Turkmenistan","nri":43.4,"v":[23.01,38.4,49.49,69.69,15.86,73.47],"pos":146},{"iso":"UKR","nome":"Ucraina","nri":63.81,"v":[39.48,55.5,82.99,91.14,65.14,60.53],"pos":52},{"iso":"UGA","nome":"Uganda","nri":57.71,"v":[65.05,21.85,99.26,84.95,53.06,43.0],"pos":90},{"iso":"HUN","nome":"Ungheria","nri":66.33,"v":[36.34,59.1,75.35,90.4,84.12,63.49],"pos":34},{"iso":"URY","nome":"Uruguay","nri":55.6,"v":[54.6,70.1,87.33,10.52,23.3,89.41],"pos":101},{"iso":"UZB","nome":"Uzbekistan","nri":40.4,"v":[10.67,25.3,85.75,97.13,24.96,55.23],"pos":148},{"iso":"VEN","nome":"Venezuela","nri":65.29,"v":[48.16,50.65,83.79,61.76,75.0,79.81],"pos":40},{"iso":"VNM","nome":"Vietnam","nri":50.78,"v":[50.44,30.2,86.17,64.38,38.39,47.87],"pos":125},{"iso":"YEM","nome":"Yemen","nri":60.12,"v":[78.15,26.5,98.96,92.44,34.74,52.04],"pos":73},{"iso":"ZMB","nome":"Zambia","nri":62.42,"v":[77.27,8.15,97.61,89.67,46.14,75.5],"pos":59},{"iso":"ZWE","nome":"Zimbabwe","nri":65.72,"v":[86.02,18.5,96.43,62.08,85.14,51.91],"pos":36}]};
+const DIM = ["Natura accessibile", "Natura rispettata", "Natura tutelata"];
+const DIM_COL = ["#7A8686", "#BA5D3C", "#CBA766"];
+const N = DATI.indicatori.length;
+const ANG = DATI.indicatori.map((_, i) => -90 + i * 360 / N); // gradi, -90 = in alto
+const NS = "http://www.w3.org/2000/svg";
+const ridotto = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const fmt = v => v.toLocaleString("it-IT", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const el = (tag, attrs, parent) => {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+};
+function avvolgi(testo, max) {
+  const righe = []; let r = "";
+  for (const p of testo.split(" ")) {
+    if (r && (r + " " + p).length > max) { righe.push(r); r = p; } else r = r ? r + " " + p : p;
+  }
+  if (r) righe.push(r);
+  return righe;
+}
+
+const paesi = DATI.paesi.slice().sort((a, b) => a.nome.localeCompare(b.nome, "it"));
+const perIso = Object.fromEntries(paesi.map(p => [p.iso, p]));
+const sel = document.getElementById("sel-paese");
+for (const p of paesi) {
+  const o = document.createElement("option");
+  o.value = p.iso; o.textContent = p.nome; sel.appendChild(o);
+}
+sel.value = "ITA";
+
+const svg = document.getElementById("svg");
+const chart = document.getElementById("chart");
+const tip = document.getElementById("tip");
+let G = null;                 // geometria e riferimenti agli elementi
+let mostrati = perIso.ITA.v.slice(), mostratoNri = perIso.ITA.nri;
+
+function petalo(L) {
+  const w = 0.36 * L;
+  return `M0,0 C${w},${-0.3 * L} ${w},${-0.75 * L} 0,${-L} C${-w},${-0.75 * L} ${-w},${-0.3 * L} 0,0Z`;
+}
+
+let larghezza = 0;
+function disegna() {
+  const W = chart.clientWidth;
+  if (!W) return;              // iframe non ancora dimensionato: si aspetta
+  larghezza = W;
+  const stretto = W < 480;
+  const labelW = stretto ? 80 : 150;
+  const maxCh = stretto ? 11 : 21;
+  const R = Math.max(70, Math.min(190, (W / 2 - labelW - 6) / Math.cos(Math.PI / 6) - 16));
+  const r0 = Math.max(27, R * 0.27);
+  const RL = R + 14;
+  const lineH = 16;
+  // testi delle etichette: le righe servono prima per calcolare l'altezza
+  const testi = DATI.indicatori.map((ind, i) => avvolgi(ind.nome, Math.abs(Math.cos(ANG[i] * Math.PI / 180)) < 0.1 ? 26 : maxCh));
+  const bloccoSu = (testi[0].length + 1) * lineH + 4;
+  const iBasso = ANG.findIndex(a => Math.abs(a - 90) < 1);
+  const bloccoGiu = iBasso >= 0 ? (testi[iBasso].length + 1) * lineH + 4 : 0;
+  const cx = W / 2, cy = RL + bloccoSu + 4;
+  const H = cy + RL + bloccoGiu + 6;
+  svg.innerHTML = "";
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("height", H);
+  const sc = v => r0 + v / 100 * (R - r0);
+
+  const g = el("g", { transform: `translate(${cx},${cy})` }, svg);
+  // cerchi di riferimento
+  for (const v of [25, 50, 75, 100]) el("circle", { class: v === 100 ? "ring max" : "ring", r: sc(v) }, g);
+  const aLbl = (ANG[0] + 360 / N / 2) * Math.PI / 180;
+  for (const v of [50, 100]) {
+    const t = el("text", { class: "ring-lbl", x: Math.cos(aLbl) * sc(v) + 3, y: Math.sin(aLbl) * sc(v) - 3 }, g);
+    t.textContent = v;
+  }
+  // petali
+  const gp = el("g", { class: "petals" }, g);
+  const petali = DATI.indicatori.map((ind, i) => {
+    const p = el("path", { class: `petal d${ind.dim}`, transform: `rotate(${ANG[i] + 90})` }, gp);
+    p.addEventListener("pointerenter", e => evidenzia(i, e));
+    p.addEventListener("pointermove", e => posiziona(e));
+    p.addEventListener("pointerleave", spegni);
+    return p;
+  });
+  // media
+  const medie = DATI.indicatori.map((_, i) => el("path", { class: "avg", d: petalo(sc(DATI.media[i])), transform: `rotate(${ANG[i] + 90})` }, g));
+  // centro
+  el("circle", { class: "core", r: r0 }, g);
+  const fs = Math.round(r0 * 0.62) - 2;
+  const coreVal = el("text", { class: "core-val", "text-anchor": "middle", y: fs * 0.35, "font-size": fs }, g);
+  // etichette
+  const valori = DATI.indicatori.map((ind, i) => {
+    const a = ANG[i] * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+    const x = c * RL, y = s * RL;
+    const anchor = Math.abs(c) < 0.1 ? "middle" : c > 0 ? "start" : "end";
+    const righe = testi[i].length + 1;
+    let y0;                                    // baseline della prima riga
+    if (s < -0.9) y0 = y - righe * lineH + 12;
+    else if (s > 0.9) y0 = y + 14;
+    else y0 = y - righe * lineH / 2 + 12;
+    const gl = el("g", { class: "lbl" }, g);
+    testi[i].forEach((r, k) => {
+      const t = el("text", { class: "lbl-name", x, y: y0 + k * lineH, "text-anchor": anchor }, gl);
+      t.textContent = r;
+    });
+    const tv = el("text", { class: "lbl-val", x, y: y0 + testi[i].length * lineH + 1, "text-anchor": anchor, fill: DIM_COL[ind.dim] }, gl);
+    gl.addEventListener("pointerenter", e => evidenzia(i, e));
+    gl.addEventListener("pointermove", e => posiziona(e));
+    gl.addEventListener("pointerleave", spegni);
+    return tv;
+  });
+  G = { sc, petali, valori, coreVal, gp };
+  aggiorna(mostrati, mostratoNri);
+  notificaAltezza();
+}
+
+function aggiorna(v, nri) {
+  G.petali.forEach((p, i) => p.setAttribute("d", petalo(G.sc(Math.max(0, v[i])))));
+  G.valori.forEach((t, i) => t.textContent = fmt(v[i]));
+  G.coreVal.textContent = fmt(nri);
+}
+
+let attivo = -1;
+function evidenzia(i, e) {
+  attivo = i;
+  G.gp.classList.add("hover");
+  G.petali.forEach((p, k) => p.classList.toggle("on", k === i));
+  const p = perIso[sel.value], ind = DATI.indicatori[i];
+  tip.innerHTML = `<div class="dim" style="color:${DIM_COL[ind.dim]}">${DIM[ind.dim]}</div>
+    <div class="n">${ind.nome}</div>
+    <div class="r"><span>${p.nome}</span><span class="v">${fmt(p.v[i])}</span></div>
+    <div class="r m"><span>Media 152 paesi</span><span class="v">${fmt(DATI.media[i])}</span></div>`;
+  tip.style.opacity = 1;
+  posiziona(e);
+}
+function posiziona(e) {
+  const b = chart.getBoundingClientRect();
+  let x = e.clientX - b.left + 14, y = e.clientY - b.top + 14;
+  if (x + tip.offsetWidth > b.width) x = e.clientX - b.left - tip.offsetWidth - 14;
+  if (x < 0) x = 0;
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+}
+function spegni() {
+  attivo = -1;
+  G.gp.classList.remove("hover");
+  G.petali.forEach(p => p.classList.remove("on"));
+  tip.style.opacity = 0;
+}
+
+function sintesi(p) {
+  document.getElementById("svg-desc").textContent =
+    `${p.nome}, indice complessivo ${fmt(p.nri)} su 100. ` +
+    DATI.indicatori.map((ind, i) => `${ind.nome}: ${fmt(p.v[i])} (media ${fmt(DATI.media[i])})`).join("; ") + ".";
+}
+
+let anim = null;
+function vaiA(iso) {
+  const p = perIso[iso];
+  sintesi(p);
+  if (anim) cancelAnimationFrame(anim);
+  const da = mostrati.slice(), daNri = mostratoNri, t0 = performance.now(), dur = ridotto ? 0 : 450;
+  const passo = now => {
+    const t = dur ? Math.min(1, (now - t0) / dur) : 1, e = 1 - Math.pow(1 - t, 3);
+    mostrati = da.map((v, i) => v + (p.v[i] - v) * e);
+    mostratoNri = daNri + (p.nri - daNri) * e;
+    aggiorna(mostrati, mostratoNri);
+    if (t < 1) anim = requestAnimationFrame(passo); else anim = null;
+  };
+  anim = requestAnimationFrame(passo);
+}
+
+let ultimaAltezza = 0;
+function notificaAltezza() {
+  if (!larghezza) return;
+  const h = Math.ceil(document.querySelector(".wrap").getBoundingClientRect().height);
+  if (h === ultimaAltezza) return;
+  ultimaAltezza = h;
+  if (window.parent !== window) window.parent.postMessage({ mappineGrafico: "rapporto-natura", altezza: h }, "*");
+}
+
+sel.addEventListener("change", () => vaiA(sel.value));
+// ridisegna quando cambia la larghezza, comunica l'altezza quando cambia l'altezza
+let rt;
+new ResizeObserver(() => {
+  if (chart.clientWidth === larghezza) return;
+  clearTimeout(rt); rt = setTimeout(disegna, larghezza ? 120 : 0);
+}).observe(chart);
+new ResizeObserver(notificaAltezza).observe(document.querySelector(".wrap"));
+window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(controlla, 120); });
+// rete di sicurezza: un iframe può nascere largo 0 e ricevere la larghezza dopo
+function controlla() { if (chart.clientWidth && chart.clientWidth !== larghezza) disegna(); notificaAltezza(); }
+for (let i = 1; i <= 12; i++) setTimeout(controlla, i * 250);
+sintesi(perIso.ITA);
+disegna();
+</script>
+</body>
+</html>
